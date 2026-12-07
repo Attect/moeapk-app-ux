@@ -940,6 +940,8 @@ body.has-full .proto-bar { opacity: 0; pointer-events: none; transition: opacity
 .badge.soft { background: var(--secondary-container); color: var(--on-secondary-container); }
 .changes li, .dlg-body li { margin: 4px 0 4px 18px; }
 .msg-row { display: flex; gap: 8px; margin-top: 8px; align-items: flex-end; }
+/* 仅聊天消息头像与气泡顶部对齐；composer 的同名布局仍保持底部对齐。 */
+#chat > .msg-row { align-items: flex-start; }
 .msg-row > .field-input { min-width: 0; }
 .msg-row > .btn, .msg-row > .icbtn { flex: none; }
 .msg-card { border-radius: 18px; padding: 10px 14px; max-width: 82%; font-size: 14px; line-height: 20px; }
@@ -950,6 +952,7 @@ body.has-full .proto-bar { opacity: 0; pointer-events: none; transition: opacity
 }
 [data-theme="dark"] .msg-card.user { color: var(--on-primary); }
 .msg-card.ai {
+  min-width: 0;
   background: var(--surface-high); color: var(--on-surface);
   border: 1px solid var(--glass-brd);
   border-bottom-left-radius: 6px;
@@ -963,6 +966,75 @@ body.has-full .proto-bar { opacity: 0; pointer-events: none; transition: opacity
   background: var(--grad-hero);
   border: 1px solid var(--glass-brd);
   box-shadow: 0 2px 8px -2px rgba(78,101,78,.35);
+}
+/* AI 正文 Markdown：所有宽块都在自身滚动，不撑宽消息列表。 */
+.markdown {
+  min-width: 0; max-width: 100%;
+  overflow-wrap: anywhere; word-break: break-word;
+  line-height: 1.6;
+}
+.markdown > :first-child { margin-top: 0; }
+.markdown > :last-child { margin-bottom: 0; }
+.markdown p { margin: 8px 0; }
+.markdown h1, .markdown h2, .markdown h3,
+.markdown h4, .markdown h5, .markdown h6 {
+  margin: 14px 0 6px; color: var(--on-surface);
+  font-weight: 650; line-height: 1.35; overflow-wrap: anywhere;
+}
+.markdown h1 { font-size: 21px; }
+.markdown h2 { font-size: 19px; }
+.markdown h3 { font-size: 16px; }
+.markdown h4 { font-size: 15px; }
+.markdown h5, .markdown h6 { font-size: 14px; }
+.markdown ul, .markdown ol { margin: 8px 0; padding-left: 1.55em; }
+.markdown li { margin: 4px 0; padding-left: 2px; }
+.markdown li > p { margin: 0; }
+.markdown li > ul, .markdown li > ol { margin: 4px 0; }
+.markdown blockquote {
+  margin: 8px 0; padding: 6px 10px;
+  border-left: 3px solid var(--primary); border-radius: 0 8px 8px 0;
+  background: var(--secondary-container); color: var(--on-surface-variant);
+}
+.markdown blockquote > :first-child { margin-top: 0; }
+.markdown blockquote > :last-child { margin-bottom: 0; }
+.markdown a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.markdown code {
+  padding: 1px 5px; border: 1px solid var(--outline-variant); border-radius: 5px;
+  background: var(--surface-highest); color: var(--on-surface);
+  font-family: ui-monospace, Consolas, monospace; font-size: .88em;
+  overflow-wrap: anywhere;
+}
+.markdown pre {
+  max-width: 100%; margin: 8px 0; padding: 10px 12px; overflow-x: auto;
+  border: 1px solid var(--outline-variant); border-radius: 10px;
+  background: var(--surface-container); color: var(--on-surface);
+  line-height: 1.55; -webkit-overflow-scrolling: touch;
+}
+.markdown pre code {
+  display: block; width: max-content; min-width: 100%; padding: 0; border: 0; border-radius: 0;
+  background: transparent; font-size: 12px; white-space: pre;
+  overflow-wrap: normal; word-break: normal;
+}
+.markdown .md-table {
+  max-width: 100%; margin: 8px 0; overflow-x: auto;
+  border: 1px solid var(--outline-variant); border-radius: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+.markdown table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 13px; }
+.markdown th, .markdown td {
+  min-width: 64px; padding: 6px 10px; border-right: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant); text-align: left; vertical-align: top;
+}
+.markdown th[align="center"], .markdown td[align="center"] { text-align: center; }
+.markdown th[align="right"], .markdown td[align="right"] { text-align: right; }
+.markdown th { background: var(--secondary-container); color: var(--on-surface); font-weight: 600; }
+.markdown tr > :last-child { border-right: 0; }
+.markdown tbody tr:last-child > td { border-bottom: 0; }
+.markdown thead tr:last-child > th { border-bottom: 1px solid var(--outline-variant); }
+.markdown hr { margin: 12px 0; border: 0; border-top: 1px solid var(--outline-variant); }
+@media (max-width: 380px) {
+  .markdown pre { padding: 9px 10px; }
+  .markdown th, .markdown td { padding: 6px 8px; }
 }
 .stat-grid { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--on-surface-variant); margin-top: 6px; }
 

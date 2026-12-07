@@ -87,7 +87,7 @@
             '<div class="msg-card ' + msg.role + '">' +
             (msg.img != null ? assetThumb({ hue: msg.img }, 'msg-img') : '') +
             (msg.reasoning ? reasonHtml(msg.reasoning, !!msg.reasonOpen, mi, false) : '') +
-            (msg.text ? esc(msg.text) : '') + '</div></div>';
+            (msg.text ? (msg.role === 'ai' ? '<div class="markdown">' + markdownHtml(msg.text) + '</div>' : esc(msg.text)) : '') + '</div></div>';
           // L8：AI 消息用量（tokens / tps / 投机接受率）
           if (msg.role === 'ai' && msg.meta) h += '<div class="msg-meta">' + esc(msg.meta) + '</div>';
           // F8 消息操作：AI 最后一条 → 复制/重新生成；用户最后一条 → 编辑重发
@@ -103,7 +103,8 @@
         if (sess.thinking && sess.infer?.phase !== 'prefill') {
           h += '<div class="msg-row"><img class="msg-mascot" src="assets/chara-head.webp" alt=""><div class="msg-card ai">' +
             (l.think ? reasonHtml(sess.reasoning || '', sess.thinkPhase || !!sess.reasonOpen, 'stream', sess.thinkPhase) : '') +
-            esc(sess.partial || '') + (sess.thinkPhase ? '' : '<span class="muted">▍</span>') + '</div></div>';
+            (sess.partial ? '<div class="markdown">' + markdownHtml(sess.partial) + '</div>' : '') +
+            (sess.thinkPhase ? '' : '<span class="muted">▍</span>') + '</div></div>';
         }
         h += '</div><button class="chat-latest' + (S.x.llmFollow === false ? ' on' : '') + '" data-a="llm-latest">' + icon('expand_more') + '<span>回到最新</span></button></div>';
       }
@@ -308,9 +309,37 @@
     S.x.llmFollow = true;
     renderChat();
     const lastUser = [...sess.messages].reverse().find(x => x.role === 'user');
-    const q = lastUser ? lastUser.text : '';
-    const reply = '这是模拟回复：端侧模型已收到你的消息' + (lastUser && lastUser.img != null ? '（含 1 张图片）' : '') +
-      (q ? '「' + q + '」' : '') + '。在原型中，对话内容用于验证多会话、消息气泡、图片附件、流式输出与上下文压缩行为。';
+    const received = '我已收到你的消息' + (lastUser && lastUser.img != null ? '和附上的图片' : '') +
+      '。先把它整理成一份**清晰、可执行**的行动笔记。';
+    const reply = [
+      '## 为你整理好了',
+      '',
+      received,
+      '',
+      '### 接下来可以这样做',
+      '',
+      '1. **明确目标**：写下最想解决的一件事。',
+      '2. **拆小步骤**：先完成十分钟内能开始的部分。',
+      '3. 留出一点时间复盘，再决定下一步。',
+      '',
+      '> 不必一次做完，保持稳定的节奏更重要。',
+      '',
+      '可以把当前重点记为 `下一步：开始行动`，再按下面的顺序推进：',
+      '',
+      '```text',
+      '确认目标 → 完成一个清晰的小步骤 → 回顾收获',
+      '```',
+      '',
+      '| 阶段 | 关注点 |',
+      '| --- | --- |',
+      '| 开始 | 小而明确 |',
+      '| 进行 | 保持专注 |',
+      '| 回顾 | 记录收获 |',
+      '',
+      '---',
+      '',
+      '如果你有更具体的场景，我也可以继续帮你细化。'
+    ].join('\n');
     let i = 0;
     const t = setInterval(() => {
       // 已被停止：丢弃后续输出
