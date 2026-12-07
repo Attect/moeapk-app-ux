@@ -11,6 +11,48 @@
   // ---------- LLM 对话（多会话 Agent） ----------
   // 布局：主区域为对话区（无会话时为新对话空态），底部输入区含模型选择 + 上下文用量；
   // 侧边抽屉（topRight 菜单键）放会话列表，抽屉底部为推理设置。
+  function fmtCtx(n) {
+    if (n < 1024) return String(n);
+    const k = n / 1024;
+    return (k < 10 ? k.toFixed(1).replace(/\.0$/, '') : Math.round(k)) + 'K';
+  }
+
+  function modelShortName(name) {
+    return String(name || '').replace(/[（(].*$/, '').trim();
+  }
+
+  function reasonHtml(reasoning, open, arg, active) {
+    return '<section class="think-panel' + (open ? ' open' : '') + '">' +
+      '<button class="think-head" data-a="llm-reason-toggle" data-arg="' + arg + '" aria-expanded="' + (open ? 'true' : 'false') + '" title="' + (open ? '收起思考过程' : '展开思考过程') + '">' +
+      icon('lightbulb') + '<span>' + (active ? '正在思考…' : '思考过程') + '</span>' + icon(open ? 'expand_less' : 'expand_more') + '</button>' +
+      (open && reasoning ? '<div class="think-body">' + esc(reasoning) + (active ? '<span class="muted">▍</span>' : '') + '</div>' : '') +
+      '</section>';
+  }
+
+  function fmtElapsed(ms) {
+    const sec = Math.max(0, Math.floor(ms / 1000));
+    return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+  }
+
+  function inferenceHtml(sess) {
+    const p = sess && sess.infer;
+    if (!p) return '';
+    const prefill = p.phase === 'prefill';
+    const title = prefill ? 'Prefill · 理解输入' : 'Decode · 生成回答';
+    const elapsed = fmtElapsed(Date.now() - p.startedAt);
+    const detail = prefill
+      ? p.done + ' / ' + p.total + ' tokens · ' + p.speed.toFixed(1) + ' t/s'
+      : p.done + ' tokens · ' + p.speed.toFixed(1) + ' t/s';
+    const pct = prefill && p.total > 0 ? Math.min(100, Math.round(p.done / p.total * 100)) : 0;
+    return '<section class="inference-status" data-phase="' + p.phase + '" aria-label="推理状态">' +
+      '<div class="infer-line"><strong>' + title + '</strong><span>' + elapsed + '</span></div>' +
+      '<div class="infer-line infer-detail"><span>' + detail + '</span>' + (prefill ? '<span>' + pct + '%</span>' : '<span>流式输出</span>') + '</div>' +
+      (prefill
+        ? '<div class="infer-meter" role="progressbar" aria-label="Prefill 进度" aria-valuemin="0" aria-valuemax="' + p.total + '" aria-valuenow="' + p.done + '"><span style="width:' + pct + '%"></span></div>'
+        : '<div class="infer-meter ind" aria-hidden="true"><span></span></div>') +
+      '</section>';
+  }
+
   function llmBlock() {
     const l = L();
     const sess = curSess();
@@ -44,6 +86,7 @@
           h += '<div class="msg-row">' + (msg.role === 'ai' ? '<img class="msg-mascot" src="assets/chara-head.webp" alt="">' : '') +
             '<div class="msg-card ' + msg.role + '">' +
             (msg.img != null ? assetThumb({ hue: msg.img }, 'msg-img') : '') +
+            (msg.reasoning ? reasonHtml(msg.reasoning, !!msg.reasonOpen, mi, false) : '') +
             (msg.text ? esc(msg.text) : '') + '</div></div>';
           // L8：AI 消息用量（tokens / tps / 投机接受率）
           if (msg.role === 'ai' && msg.meta) h += '<div class="msg-meta">' + esc(msg.meta) + '</div>';
@@ -57,10 +100,10 @@
             h += '<div class="msg-actions"><button data-a="llm-edit-last" title="编辑并重新发送">' + icon('edit') + '</button></div>';
           }
         });
-        if (sess.thinking && sess.thinkPhase) {
-          h += '<div class="msg-row"><img class="msg-mascot" src="assets/chara-head.webp" alt=""><div class="msg-card ai think">深度思考中…<span class="muted">▍</span></div></div>';
-        } else if (sess.thinking) {
-          h += '<div class="msg-row"><img class="msg-mascot" src="assets/chara-head.webp" alt=""><div class="msg-card ai">' + esc(sess.partial || '') + '<span class="muted">▍</span></div></div>';
+        if (sess.thinking && sess.infer?.phase !== 'prefill') {
+          h += '<div class="msg-row"><img class="msg-mascot" src="assets/chara-head.webp" alt=""><div class="msg-card ai">' +
+            (l.think ? reasonHtml(sess.reasoning || '', sess.thinkPhase || !!sess.reasonOpen, 'stream', sess.thinkPhase) : '') +
+            esc(sess.partial || '') + (sess.thinkPhase ? '' : '<span class="muted">▍</span>') + '</div></div>';
         }
         h += '</div><button class="chat-latest' + (S.x.llmFollow === false ? ' on' : '') + '" data-a="llm-latest">' + icon('expand_more') + '<span>回到最新</span></button></div>';
       }
@@ -79,13 +122,14 @@
     else if (sess && !sess.loaded) hint = '模型加载中，附件能力加载完成后可知…';
     else if (sess && !sess.multiModal) hint = '当前模型不支持图片附件';
     else if (!sess) hint = '附件能力需模型加载后生效：先发送一条消息即可知当前模型是否支持图片。';
+    h += inferenceHtml(sess);
     h += '<div class="composer">' +
       '<div class="composer-top">' +
-      '<button class="chip model-chip" data-a="llm-pick">' + icon('smart_toy') + '<span>' + esc(m.name) + '</span>' + icon('expand_more') + '</button>' +
-      // L8：深度思考开关（仅模板支持的模型显示，chat_template_kwargs.enable_thinking）
-      (m.think ? '<button class="chip' + (l.think ? ' on' : '') + '" data-a="llm-think">' + icon('lightbulb') + '<span>思考</span></button>' : '') +
-      '<div class="ctx"><span>' + Math.round(tokens) + ' / ' + cfg.ctxLen + '</span>' +
-      '<div class="pbar"><div class="pbar-fill' + (pct > 80 ? ' hot' : '') + '" style="width:' + pct + '%"></div></div></div></div>' +
+      '<button class="model-select" data-a="llm-pick" title="' + esc(m.name) + '">' + icon('smart_toy') + '<span>' + esc(modelShortName(m.name)) + '</span>' + icon('expand_more') + '</button>' +
+      // 思考仅保留图标开关；完整状态交给 aria/title，避免用大 chip 挤压模型名。
+      (m.think ? '<button class="think-toggle' + (l.think ? ' on' : '') + '" data-a="llm-think" aria-label="深度思考" aria-pressed="' + (l.think ? 'true' : 'false') + '" title="深度思考">' + icon('lightbulb') + '</button>' : '') +
+      '<div class="ctx"><span>' + fmtCtx(Math.round(tokens)) + ' / ' + fmtCtx(cfg.ctxLen) + '</span></div></div>' +
+      '<div class="context-meter" role="progressbar" aria-label="上下文占用" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span class="' + (pct > 80 ? 'hot' : '') + '" style="width:' + pct + '%"></span></div>' +
       '<div class="msg-row">' +
       '<button class="icbtn" data-a="llm-attach" title="附加图片">' + icon('image') + '</button>';
     if (att) h += '<button class="attach-chip" data-a="llm-unattach" title="移除附件">' + assetThumb(att, 'th') + '<span>' + icon('close') + '</span></button>';
@@ -176,16 +220,34 @@
       }
     }, 300);
   }
-  // 流式回复（模型就绪后调用）；开启深度思考时先展示思考阶段再输出正文
+  // 先模拟真实批次的 Prefill，再进入 Decode；速度只按已处理 token / 阶段耗时计算。
   function doReply(sess) {
     sess.thinking = true; sess.partial = '';
-    if (L().think) {
-      sess.thinkPhase = true;
-      render();
-      setTimeout(() => { if (sess.thinking) { sess.thinkPhase = false; startStream(sess); } }, 1200);
-    } else {
-      startStream(sess);
+    sess.reasoning = L().think ? '先理解用户的问题，再组织简洁、准确的回答。' : '';
+    sess.reasonOpen = false;
+    sess.infer = { phase: 'prefill', done: 0, total: 640, speed: 0, startedAt: Date.now() };
+    function beginDecode() {
+      if (!sess.thinking) return;
+      sess.infer = { phase: 'decode', done: 0, total: 0, speed: 0, startedAt: Date.now() };
+      if (L().think) {
+        sess.thinkPhase = true;
+        render();
+        setTimeout(() => { if (sess.thinking) { sess.thinkPhase = false; startStream(sess); } }, 1200);
+      } else {
+        startStream(sess);
+      }
     }
+    render();
+    const t = setInterval(() => {
+      if (!sess.thinking) { clearInterval(t); return; }
+      sess.infer.done = Math.min(sess.infer.total, sess.infer.done + 32);
+      sess.infer.speed = sess.infer.done / Math.max(.001, (Date.now() - sess.infer.startedAt) / 1000);
+      renderChat();
+      if (sess.infer.done >= sess.infer.total) {
+        clearInterval(t);
+        setTimeout(beginDecode, 200);
+      }
+    }, 180);
   }
   // 重绘流式气泡时保留用户阅读位置；仅跟随模式自动贴底。
   function renderChat() {
@@ -195,26 +257,53 @@
     const c = document.getElementById('chat');
     if (!c) return;
     if (S.x.llmFollow === false) c.scrollTop = Math.min(top, Math.max(0, c.scrollHeight - c.clientHeight));
-    else c.scrollTop = c.scrollHeight;
+    else {
+      S.x.llmProgrammaticScroll = true;
+      c.scrollTop = c.scrollHeight;
+    }
     const b = document.querySelector('.chat-latest');
     if (b) b.classList.toggle('on', S.x.llmFollow === false);
   }
   action('llm-latest', () => {
     S.x.llmFollow = true;
+    S.x.llmProgrammaticScroll = true;
     const c = document.getElementById('chat');
     if (c) c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' });
     const b = document.querySelector('.chat-latest');
     if (b) b.classList.remove('on');
   });
+  function chatUserScrollIntent(ev) {
+    const c = ev.target && ev.target.closest ? ev.target.closest('#chat') : null;
+    if (c) S.x.llmProgrammaticScroll = false;
+  }
+  document.addEventListener('pointerdown', chatUserScrollIntent, true);
+  document.addEventListener('wheel', chatUserScrollIntent, { capture: true, passive: true });
   document.addEventListener('scroll', ev => {
     const c = ev.target;
     if (!c || c.id !== 'chat') return;
     const atBottom = c.scrollHeight - c.scrollTop - c.clientHeight <= 24;
+    if (S.x.llmProgrammaticScroll) {
+      if (atBottom) {
+        S.x.llmProgrammaticScroll = false;
+        S.x.llmFollow = true;
+      }
+      return;
+    }
     S.x.llmFollow = atBottom;
     const b = document.querySelector('.chat-latest');
     if (b) b.classList.toggle('on', !atBottom);
   }, true);
   action('llm-think', () => { const l = L(); l.think = !l.think; render(); });
+  action('llm-reason-toggle', ds => {
+    const sess = curSess();
+    if (!sess) return;
+    if (ds.arg === 'stream') sess.reasonOpen = !sess.reasonOpen;
+    else {
+      const msg = sess.messages[+ds.arg];
+      if (msg) msg.reasonOpen = !msg.reasonOpen;
+    }
+    renderChat();
+  });
   function startStream(sess) {
     S.x.llmFollow = true;
     renderChat();
@@ -227,15 +316,20 @@
       // 已被停止：丢弃后续输出
       if (!sess.thinking) { clearInterval(t); return; }
       sess.partial = reply.slice(0, i += 4);
+      sess.infer.done += 4;
+      sess.infer.speed = sess.infer.done / Math.max(.001, (Date.now() - sess.infer.startedAt) / 1000);
       if (i >= reply.length) {
         clearInterval(t);
         // L8：用量回传（tokens / tps）；L3：投机解码接受率
         const spec = cfgOf(sess.modelId).spec;
         const tokens = Math.round(reply.length / 2);
         const tps = (14 + Math.random() * 8).toFixed(1);
-        sess.messages.push({ role: 'ai', text: reply, meta: tokens + ' tokens · ' + tps + ' t/s' + (spec === 'off' ? '' : ' · 接受率 ' + (spec === 'mtp' ? '62%' : '38%')) });
+        sess.messages.push({ role: 'ai', reasoning: sess.reasoning || null, text: reply, meta: tokens + ' tokens · ' + tps + ' t/s' + (spec === 'off' ? '' : ' · 接受率 ' + (spec === 'mtp' ? '62%' : '38%')) });
         sess.tokens += tokens;
         sess.thinking = false;
+        sess.infer = null;
+        sess.reasoning = '';
+        sess.reasonOpen = false;
       }
       renderChat();
     }, 60);
@@ -243,11 +337,13 @@
   action('llm-stop', () => {
     const sess = curSess();
     if (!sess) return;
-    sess.thinking = false; sess.thinkPhase = false;
-    if (sess.partial) {
-      sess.messages.push({ role: 'ai', text: sess.partial });
+    sess.thinking = false; sess.thinkPhase = false; sess.infer = null;
+    if (sess.partial || sess.reasoning) {
+      sess.messages.push({ role: 'ai', reasoning: sess.reasoning || null, text: sess.partial });
       sess.tokens += sess.partial.length / 2;
       sess.partial = '';
+      sess.reasoning = '';
+      sess.reasonOpen = false;
     }
     render();
   });

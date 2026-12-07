@@ -25,9 +25,24 @@ test('流式阅读保留滚动位置并提供回到底部入口', () => {
   assert.ok(screen.includes('S.x.llmFollow'));
   assert.ok(screen.includes("action('llm-latest'"));
   assert.ok(screen.includes("document.addEventListener('scroll'"));
+  assert.ok(screen.includes('S.x.llmProgrammaticScroll'));
+  assert.ok(screen.includes("document.addEventListener('pointerdown', chatUserScrollIntent"));
+  assert.ok(screen.includes("document.addEventListener('wheel', chatUserScrollIntent"));
   assert.ok(!screen.includes("scrollIntoView({ block: 'end' })"));
   assert.ok(css.includes('.chat-scroll'));
   assert.ok(css.includes('.chat-latest.on'));
+});
+
+test('新对话默认 LFM3-VL，官方参数与视觉能力来自目录', () => {
+  const data = read('js/data/ai.js');
+  const shared = read('js/screens/ai.js');
+  assert.ok(data.includes('"id": "lfm3-vl-2b-q4km"'));
+  assert.ok(data.includes('"context_length": 128000'));
+  assert.ok(data.includes('"temperature": 0.1'));
+  assert.ok(data.includes('"top_k": 50'));
+  assert.ok(shared.includes("modelSel: 'lfm3-vl-2b-q4km'"));
+  assert.ok(shared.includes("multiModal: m.parts.some(p => /mmproj/i.test(p.name || ''))"));
+  assert.ok(shared.includes("maxOutput: d.max_output_tokens ?? LLM_DEF.maxOutput"));
 });
 
 test('上下文按模型元数据开放到训练上限', () => {
@@ -40,6 +55,18 @@ test('上下文按模型元数据开放到训练上限', () => {
   assert.ok(shared.includes('contextLength: 262144'));
   assert.ok(screen.includes("ctx.values.map(n => chip(n, cfg.ctxLen === n, 'lc-ctx', n))"));
   assert.ok(!screen.includes("sl('上下文长度', 'ctxLen', 2048, 32768"));
+});
+
+test('思考过程独立展示并支持流式与历史折叠', () => {
+  const screen = read('js/screens/ai-llm.js');
+  const css = read('css/app.css');
+  assert.ok(screen.includes('function reasonHtml('));
+  assert.ok(screen.includes("action('llm-reason-toggle'"));
+  assert.ok(screen.includes('sess.thinkPhase || !!sess.reasonOpen'));
+  assert.ok(screen.includes('reasoning: sess.reasoning || null'));
+  assert.ok(screen.includes('aria-expanded'));
+  assert.ok(css.includes('.think-panel'));
+  assert.ok(css.includes('.think-body'));
 });
 
 test('浅绿主色使用同色系文字渐变并保留控件阴影参数', () => {
@@ -64,9 +91,34 @@ test('浅绿主色使用同色系文字渐变并保留控件阴影参数', () =>
   assert.ok(apk.includes('class="update-icon"'));
 });
 
+test('输入区使用短模型名、图标思考和独立细进度条', () => {
+  const screen = read('js/screens/ai-llm.js');
+  const css = read('css/app.css');
+  assert.ok(screen.includes('function modelShortName('));
+  assert.ok(screen.includes('class="model-select"'));
+  assert.ok(screen.includes('class="think-toggle'));
+  assert.ok(!screen.includes('class="chip model-chip"'));
+  assert.ok(screen.includes('class="context-meter"'));
+  assert.match(css, /\.think-toggle \{[^}]*width: 32px;[^}]*height: 32px/);
+  assert.match(css, /\.context-meter \{[^}]*height: 2px/);
+});
+
+test('Prefill 与 Decode 展示真实计数且阶段语义不同', () => {
+  const screen = read('js/screens/ai-llm.js');
+  const css = read('css/app.css');
+  assert.ok(screen.includes('function inferenceHtml('));
+  assert.ok(screen.includes("phase: 'prefill'"));
+  assert.ok(screen.includes("phase: 'decode'"));
+  assert.ok(screen.includes('Prefill · 理解输入'));
+  assert.ok(screen.includes('Decode · 生成回答'));
+  assert.ok(screen.includes('aria-valuenow'));
+  assert.ok(css.includes('.inference-status'));
+  assert.ok(css.includes('.infer-meter.ind'));
+});
+
 test('所有静态资源统一使用本轮版本号', () => {
   const html = read('index.html');
   const versions = [...html.matchAll(/\?v=(\d+)/g)].map(m => m[1]);
   assert.ok(versions.length >= 20);
-  assert.ok(versions.every(v => v === '103'));
+  assert.ok(versions.every(v => v === '104'));
 });

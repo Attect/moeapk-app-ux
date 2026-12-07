@@ -828,19 +828,34 @@ body.has-full .proto-bar { opacity: 0; pointer-events: none; transition: opacity
 .chat-latest .ic { width: 18px; height: 18px; }
 .chat-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 40px 28px; color: var(--on-surface-variant); text-align: center; }
 .chat-empty .ic { width: 42px; height: 42px; opacity: .45; }
-.composer { flex: none; padding: 10px 0 4px; border-top: 1px solid var(--glass-brd); }
-.composer-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.model-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 180px; overflow: hidden; }
-.model-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.model-chip .ic { width: 15px; height: 15px; flex: none; opacity: .8; }
-.composer .ctx { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.composer { flex: none; padding: 6px 0 4px; border-top: 1px solid var(--glass-brd); }
+.composer-top { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px; }
+.model-select { flex: 1; min-width: 0; height: 32px; display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; border: 0; background: transparent; color: var(--primary); font-size: 12px; cursor: pointer; }
+.model-select > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.model-select .ic { width: 15px; height: 15px; flex: none; opacity: .8; }
+.think-toggle { flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--on-surface-variant); cursor: pointer; }
+.think-toggle.on { background: var(--secondary-container); color: var(--primary); }
+.think-toggle .ic { width: 17px; height: 17px; }
+.composer .ctx { flex: none; margin-left: auto; }
 .composer .ctx > span { font-size: 11px; color: var(--on-surface-variant); white-space: nowrap; }
-.composer .ctx .pbar { flex: 1; }
-.composer .msg-row { margin-top: 10px; }
+.context-meter { height: 2px; margin: 2px 4px 0; overflow: hidden; border-radius: 999px; background: var(--surface-highest); }
+.context-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+.context-meter > span.hot { background: linear-gradient(135deg, #FF8B9D, #D64560); }
+.composer .msg-row { margin-top: 6px; }
 /* 输入区提示行：与 App 端 InputArea 的互斥提示同规则（未选模型/加载中/不支持/发送后可知），最多一行 */
 .composer-hint { margin-top: 6px; font-size: 11px; color: var(--on-surface-variant); }
 /* 输入框单行 56px 起步：对齐 App 端 56dp 最小高（App 端多行长高至 180dp 后内部滚动） */
 .composer .field-input { min-height: 56px; }
+
+/* 推理状态只在运行时出现；Decode 不伪造确定百分比。 */
+.inference-status { flex: none; padding: 6px 12px 5px; border-top: 1px solid var(--glass-brd); background: color-mix(in srgb, var(--secondary-container) 42%, transparent); }
+.inference-status + .composer { border-top: 0; }
+.infer-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 17px; font-size: 11px; color: var(--on-surface); }
+.infer-line strong { font-weight: 600; }
+.infer-detail { color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.infer-meter { height: 2px; margin-top: 4px; overflow: hidden; border-radius: 999px; background: var(--surface-highest); }
+.infer-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width .18s linear; }
+.infer-meter.ind > span { width: 36%; animation: ind 1.4s ease-in-out infinite; }
 
 /* 侧边抽屉：会话列表 + 底部设置（玻璃模糊） */
 .drawer-mask { position: absolute; inset: 0; z-index: 40; background: rgba(22,38,29,.38); backdrop-filter: blur(2px); display: flex; }
@@ -1740,6 +1755,12 @@ body, .card, .li, .topbar, .top-chrome, .chip, .btn, .tbtn, .field-input,
 .msg-meta { margin: 2px 4px 0 38px; font-size: 10px; color: var(--on-surface-variant); }
 /* 深度思考气泡（虚线弱化，与正文区分） */
 .msg-card.think { border-style: dashed; color: var(--on-surface-variant); font-style: italic; }
+.think-panel { margin: -4px -6px 8px; border: 1px solid var(--glass-brd); border-radius: 12px; background: var(--surface); color: var(--on-surface-variant); overflow: hidden; }
+.think-panel:last-child { margin-bottom: -4px; }
+.think-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 7px 9px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.think-head > span { flex: 1; }
+.think-head .ic { width: 16px; height: 16px; }
+.think-body { padding: 0 10px 10px 31px; border-top: 1px dashed var(--glass-brd); padding-top: 8px; font-size: 13px; line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* 字段说明小字（nightmare 式 caption：一句话人话说明） */
 .field-cap { font-size: 11px; color: var(--on-surface-variant); margin-top: 2px; line-height: 16px; }
 /* seed 锁 chip（锁定后紫藤高亮） */

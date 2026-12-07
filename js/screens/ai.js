@@ -3,15 +3,26 @@
 // 对应：ui/ai/AiScreen.kt（改版后）。各子页拆至 ai-llm.js / ai-diffusion.js / ai-tts.js / ai-models.js。
 (function () {
   const A = () => S.x.ai = S.x.ai || {};
-  const L = () => A().llm = A().llm || { sessions: [], cur: null, modelSel: 'bonsai-vl', attach: null };
+  const L = () => A().llm = A().llm || { sessions: [], cur: null, modelSel: 'lfm3-vl-2b-q4km', attach: null };
   const curSess = () => { const l = L(); return l.sessions.find(s => s.id === l.cur) || null; };
   const LLM_DEF = { ctxLen: 8192, seed: 42, temp: 0.7, device: 'gpu', threads: 4, batch: 128, kv: 'Q8_0',
     topK: 40, topP: 0.95, minP: 0.05, penalty: 1.1, spec: 'off', resident: 'always', maxOutput: 2048,
     sysprompt: '你是 MoeApk 端侧 AI 助手，回答简洁友好。' };
   function cfgOf(id) {
     S.x.llmCfg = S.x.llmCfg || {};
-    if (!S.x.llmCfg[id]) S.x.llmCfg[id] = Object.assign({}, LLM_DEF);
     const model = LLM_MODELS.find(m => m.id === id);
+    if (!S.x.llmCfg[id]) {
+      const d = model && model.defaults || {};
+      S.x.llmCfg[id] = Object.assign({}, LLM_DEF, {
+        ctxLen: d.context_size ?? LLM_DEF.ctxLen,
+        temp: d.temperature ?? LLM_DEF.temp,
+        topK: d.top_k ?? LLM_DEF.topK,
+        topP: d.top_p ?? LLM_DEF.topP,
+        minP: d.min_p ?? LLM_DEF.minP,
+        penalty: d.repeat_penalty ?? LLM_DEF.penalty,
+        maxOutput: d.max_output_tokens ?? LLM_DEF.maxOutput,
+      });
+    }
     if (model && model.contextLength > 0) {
       S.x.llmCfg[id].ctxLen = Math.min(S.x.llmCfg[id].ctxLen, model.contextLength);
     }
@@ -27,7 +38,8 @@
   // badges：GGUF 自检能力徽章（架构/量化/视觉/MTP 等）；think：支持深度思考开关（chat_template_kwargs）
   const LLM_MODELS = DB.AI.filter(m => m.type === 'model' && m.kind === 'llm').map(m => ({
     id: m.id, name: m.name, size: m.parts.reduce((s, p) => s + p.size, 0), contextLength: m.context_length || 0,
-    local: false, multiModal: false, think: false, badges: ['Q1_0']
+    local: false, multiModal: m.parts.some(p => /mmproj/i.test(p.name || '')), think: !!(m.defaults && m.defaults.thinking),
+    defaults: m.defaults || null, badges: [m.name.includes('Q4_K_M') ? 'Q4_K_M' : 'Q1_0'].concat(m.parts.some(p => /mmproj/i.test(p.name || '')) ? ['视觉'] : [])
   })).concat([
     { id: 'local-bonsai', name: 'Bonsai-1.7B-Local.gguf', size: 260000000, contextLength: 32768, local: true, multiModal: false, think: false, badges: ['Q4_K_M'] },
     { id: 'bonsai-vl', name: 'Bonsai-VL 2B（多模态）', size: 1750000000, contextLength: 262144, local: true, multiModal: true, think: true, badges: ['Q4_K_M', '视觉', 'MTP'] }

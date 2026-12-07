@@ -164,6 +164,25 @@ async function shot(name) {
       const c = document.getElementById('chat');
       return S.x.llmFollow === true && c.scrollHeight - c.scrollTop - c.clientHeight <= 26;
     })()`), 5000, 'return to latest');
+    const scrollFlicker = await evaluate(`(() => {
+      const c = document.getElementById('chat');
+      S.x.llmFollow = true;
+      S.x.llmProgrammaticScroll = true;
+      const states = [];
+      for (let i = 0; i < 24; i++) {
+        c.scrollTop = Math.max(0, c.scrollHeight - c.clientHeight - 80 - i);
+        c.dispatchEvent(new Event('scroll'));
+        states.push({ follow: S.x.llmFollow,
+          latest: document.querySelector('.chat-latest').classList.contains('on') });
+      }
+      c.scrollTop = c.scrollHeight;
+      c.dispatchEvent(new Event('scroll'));
+      return { states, follow: S.x.llmFollow, programmatic: !!S.x.llmProgrammaticScroll,
+        latest: document.querySelector('.chat-latest').classList.contains('on') };
+    })()`);
+    if (scrollFlicker.states.some(x => !x.follow || x.latest) || !scrollFlicker.follow || scrollFlicker.programmatic || scrollFlicker.latest) {
+      throw new Error(`programmatic scroll flicker: ${JSON.stringify(scrollFlicker)}`);
+    }
 
     await evaluate('document.querySelector(\'[data-a="theme-toggle"]\').click()');
     await evaluate('document.querySelector(\'[data-a="frame-toggle"]\').click()');

@@ -10,6 +10,13 @@ window.DB.AI = [
   { "type": "model", "id": "bonsai-1-7b-q1", "name": "Bonsai 1.7B（Q1_0）", "kind": "llm", "version": "1.0.0", "context_length": 32768,
     "summary": "PrismML Bonsai 1.7B Q1_0 量化 GGUF（llm-fork 引擎专用格式）", "engine": "llm-fork",
     "parts": [ { "name": "Bonsai-1.7B-Q1_0.gguf", "size": 248302272 } ] },
+  { "type": "model", "id": "lfm3-vl-2b-q4km", "name": "LFM3-VL 2B（Q4_K_M）", "kind": "llm", "version": "1.0.0", "context_length": 128000,
+    "summary": "LiquidAI LFM3-VL 2B，面向端侧视觉问答与简短对话；128K 上下文，支持思考与图片输入。", "engine": "llm-fork",
+    "defaults": { "context_size": 8192, "temperature": 0.1, "top_k": 50, "top_p": 1.0, "min_p": 0.0, "repeat_penalty": 1.1, "max_output_tokens": 8192, "thinking": true },
+    "parts": [
+      { "name": "LFM3-VL-2B-Q4_K_M.gguf", "size": 1099627808 },
+      { "name": "mmproj-LFM3-VL-2B-Q8_0.gguf", "size": 203031872 }
+    ] },
   { "type": "model", "id": "audio8-tts", "name": "Audio8 TTS 0.6B（INT4）", "kind": "tts", "version": "0.6b-preview-v3",
     "summary": "DualAR 多语言 TTS + 零样本语音克隆（Apache-2.0）；INT4 权重 + FP16 激活，CPU 可跑（异步合成），QNN NPU 二期实时", "engine": "onnxruntime",
     "parts": [
