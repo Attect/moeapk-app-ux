@@ -6,15 +6,20 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 
-test('LLM 配置只暴露真实后端与输出档位', () => {
+test('LLM 配置使用真实后端、设备线程与新的默认参数', () => {
   const shared = read('js/screens/ai.js');
   const screen = read('js/screens/ai-llm.js');
   assert.match(shared, /device: 'gpu'/);
+  assert.match(shared, /temp: 0\.7/);
+  assert.match(shared, /threads: LLM_CPU_THREADS/);
+  assert.match(shared, /kv: 'Q4_0'/);
+  assert.match(shared, /spec: 'ngram'/);
   assert.match(shared, /maxOutput: 2048/);
-  assert.ok(screen.includes('[1024, 2048, 4096, 8192]'));
+  assert.ok(screen.includes('[1024, 2048, 4096, 8192, 16384, 32768]'));
   assert.ok(screen.includes("['cpu', 'gpu']"));
   assert.ok(!screen.includes("['cpu', 'gpu', 'npu']"));
   assert.ok(!screen.includes("['off', '关闭'], ['ngram', '自投机（推荐）'], ['mtp'"));
+  assert.ok(screen.includes("sl('线程数', 'threads', 1, LLM_CPU_THREADS"));
   assert.ok(screen.includes("action('lc-max-output'"));
 });
 
@@ -33,7 +38,7 @@ test('流式阅读保留滚动位置并提供回到底部入口', () => {
   assert.ok(css.includes('.chat-latest.on'));
 });
 
-test('新对话默认 LFM3-VL，官方参数与视觉能力来自目录', () => {
+test('新对话默认 LFM3-VL，目录提供能力参数而温度统一为 0.7', () => {
   const data = read('js/data/ai.js');
   const shared = read('js/screens/ai.js');
   assert.ok(data.includes('"id": "lfm3-vl-2b-q4km"'));
@@ -43,6 +48,7 @@ test('新对话默认 LFM3-VL，官方参数与视觉能力来自目录', () => 
   assert.ok(shared.includes("modelSel: 'lfm3-vl-2b-q4km'"));
   assert.ok(shared.includes("multiModal: m.parts.some(p => /mmproj/i.test(p.name || ''))"));
   assert.ok(shared.includes("maxOutput: d.max_output_tokens ?? LLM_DEF.maxOutput"));
+  assert.ok(!shared.includes('temp: d.temperature'));
 });
 
 test('上下文按模型元数据开放到训练上限', () => {
@@ -120,5 +126,5 @@ test('所有静态资源统一使用本轮版本号', () => {
   const html = read('index.html');
   const versions = [...html.matchAll(/\?v=(\d+)/g)].map(m => m[1]);
   assert.ok(versions.length >= 20);
-  assert.ok(versions.every(v => v === '105'));
+  assert.ok(versions.every(v => v === '106'));
 });

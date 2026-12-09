@@ -116,12 +116,13 @@ test('未闭合行内标记保留可见文本，危险流式前缀无锚点或�
   }
 });
 
-test('聊天头像仅由 #chat 覆盖为顶部对齐，AI 正文独占 Markdown', () => {
+test('聊天头像位于气泡外部左上角，AI 正文独占 Markdown', () => {
   const css = read('css/app.css');
   const screen = read('js/screens/ai-llm.js');
   const html = read('index.html');
   assert.match(css, /#chat\s*>\s*\.msg-row\s*\{[^}]*align-items:\s*flex-start/);
   assert.match(css, /\.msg-row\s*\{[^}]*align-items:\s*flex-end/);
+  assert.ok(screen.includes("'<div class=\"msg-row\"><img class=\"msg-mascot\""));
   assert.ok(!/\.composer\s+\.msg-row\s*\{[^}]*align-items/.test(css));
   assert.ok(css.includes('.markdown pre'));
   assert.ok(css.includes('.markdown .md-table'));

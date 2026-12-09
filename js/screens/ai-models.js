@@ -90,7 +90,11 @@
         return true;
       });
       // 同一基础模型的多个权重包合并为一行（行内再选具体版本）
-      const recGroups = window.ModelGroups.group(recFiltered);
+      // 全部视图先展示对话模型，避免少量 LLM 条目被大量生图权重包淹没；其余分组保持稳定顺序。
+      const recGroups = window.ModelGroups.group(recFiltered).sort((a, b) => {
+        const rank = g => g.variants.some(v => v.model.kind === 'llm') ? 0 : 1;
+        return rank(a) - rank(b);
+      });
 
       let h = '';
       // F11：存储占用卡（总大小 / 数量 / 清理入口）

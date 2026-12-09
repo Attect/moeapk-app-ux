@@ -5,8 +5,9 @@
   const A = () => S.x.ai = S.x.ai || {};
   const L = () => A().llm = A().llm || { sessions: [], cur: null, modelSel: 'lfm3-vl-2b-q4km', attach: null };
   const curSess = () => { const l = L(); return l.sessions.find(s => s.id === l.cur) || null; };
-  const LLM_DEF = { ctxLen: 8192, seed: 42, temp: 0.7, device: 'gpu', threads: 4, batch: 128, kv: 'Q8_0',
-    topK: 40, topP: 0.95, minP: 0.05, penalty: 1.1, spec: 'off', resident: 'always', maxOutput: 2048,
+  const LLM_CPU_THREADS = Math.max(1, navigator.hardwareConcurrency || 1);
+  const LLM_DEF = { ctxLen: 8192, seed: 42, temp: 0.7, device: 'gpu', threads: LLM_CPU_THREADS, batch: 128, kv: 'Q4_0',
+    topK: 40, topP: 0.95, minP: 0.05, penalty: 1.1, spec: 'ngram', resident: 'always', maxOutput: 2048,
     sysprompt: '你是 MoeApk 端侧 AI 助手，回答简洁友好。' };
   function cfgOf(id) {
     S.x.llmCfg = S.x.llmCfg || {};
@@ -15,7 +16,7 @@
       const d = model && model.defaults || {};
       S.x.llmCfg[id] = Object.assign({}, LLM_DEF, {
         ctxLen: d.context_size ?? LLM_DEF.ctxLen,
-        temp: d.temperature ?? LLM_DEF.temp,
+        // 温度统一采用 0.7 默认；目录仍可覆盖其它采样与负载参数。
         topK: d.top_k ?? LLM_DEF.topK,
         topP: d.top_p ?? LLM_DEF.topP,
         minP: d.min_p ?? LLM_DEF.minP,
@@ -55,7 +56,7 @@
     return '<div class="' + (cls || '') + '" style="background:linear-gradient(165deg,hsl(' + a.hue + ',62%,64%),hsl(' + ((a.hue + 60) % 360) + ',48%,30%))"></div>';
   }
   // 共享给拆分文件（ai-llm / ai-diffusion / ai-tts）
-  window._aiShared = { A, L, curSess, cfgOf, contextChoices, LLM_MODELS, jobBar, assetThumb };
+  window._aiShared = { A, L, curSess, cfgOf, contextChoices, LLM_MODELS, LLM_CPU_THREADS, jobBar, assetThumb };
 
   registerScreen('tab:ai', {
     title: 'AI',

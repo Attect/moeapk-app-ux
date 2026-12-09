@@ -1,4 +1,4 @@
-// 零依赖 Chrome CDP 走查：流式 Markdown、头像顶部对齐、file://、明暗与窄屏/横屏。
+// 零依赖 Chrome CDP 走查：流式 Markdown、气泡外部左上角头像、file://、明暗与窄屏/横屏。
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -109,7 +109,7 @@ async function layout() {
     assert.equal(report.fileProtocol, 'file:');
     report.resources = await evaluate(`[...document.scripts].map(x => x.getAttribute('src')).concat(
       [...document.querySelectorAll('link[rel="stylesheet"]')].map(x => x.getAttribute('href'))).filter(x => x && x.includes('?v='))`);
-    assert.ok(report.resources.length >= 20 && report.resources.every(x => x.includes('?v=105')),
+    assert.ok(report.resources.length >= 20 && report.resources.every(x => x.includes('?v=106')),
       JSON.stringify(report.resources));
     report.composerAlignment = await evaluate(`getComputedStyle(document.querySelector('.composer .msg-row')).alignItems`);
     assert.ok(['flex-end', 'flow-end'].includes(report.composerAlignment));
@@ -168,10 +168,12 @@ async function layout() {
       const avatar = row.querySelector('.msg-mascot').getBoundingClientRect();
       const bubble = row.querySelector('.msg-card.ai').getBoundingClientRect();
       return { align:getComputedStyle(row).alignItems, avatarTop:avatar.top, bubbleTop:bubble.top,
-        delta:Math.abs(avatar.top - bubble.top) };
+        deltaTop:Math.abs(avatar.top - bubble.top), gap:bubble.left - avatar.right,
+        outside:avatar.right <= bubble.left };
     }))()`);
-    assert.ok(report.alignment.length > 0 && report.alignment.every(x => ['flex-start', 'flow-start'].includes(x.align) && x.delta <= 1),
-      JSON.stringify(report.alignment));
+    assert.ok(report.alignment.length > 0 && report.alignment.every(x =>
+      ['flex-start', 'flow-start'].includes(x.align) && x.outside && x.gap >= 7 && x.deltaTop <= 1),
+    JSON.stringify(report.alignment));
     assert.ok(['flex-end', 'flow-end'].includes(await evaluate(`getComputedStyle(document.querySelector('.composer .msg-row')).alignItems`)));
 
     await metrics(360, 740);

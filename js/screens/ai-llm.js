@@ -1,6 +1,6 @@
 // LLM 对话子页 + LLM 推理配置子页。对应 ui/ai/LlmScreen.kt、LlmConfigScreen.kt
 (function () {
-  const { A, L, curSess, cfgOf, contextChoices, LLM_MODELS, assetThumb } = window._aiShared;
+  const { A, L, curSess, cfgOf, contextChoices, LLM_MODELS, LLM_CPU_THREADS, assetThumb } = window._aiShared;
 
   registerScreen('llm', {
     title: () => { const s = curSess(); return s ? s.title : 'LLM 对话'; },
@@ -552,8 +552,8 @@
         '<div class="muted small" style="padding-top:6px">上下文长度</div><div class="chip-row wrap" style="padding-top:4px">' +
         ctx.values.map(n => chip(n, cfg.ctxLen === n, 'lc-ctx', n)).join('') + '</div>' +
         '<div class="field-cap">模型最大 ' + ctx.max + ' tokens，可向上选择到该值；较大上下文会增加内存占用和预填充时间，不默认拉满。</div>' +
-        '<div class="muted small" style="padding-top:6px">输出上限</div><div class="chip-row" style="padding-top:4px">' +
-        [1024, 2048, 4096, 8192].map(n => chip(n, cfg.maxOutput === n, 'lc-max-output', n)).join('') + '</div>' +
+        '<div class="muted small" style="padding-top:6px">输出上限</div><div class="chip-row wrap" style="padding-top:4px">' +
+        [1024, 2048, 4096, 8192, 16384, 32768].map(n => chip(n, cfg.maxOutput === n, 'lc-max-output', n)).join('') + '</div>' +
         '<div class="field-cap">单次生成最多输出的 token 数；实际仍受剩余上下文限制。</div>' +
         '<label class="field"><span class="field-label">种子（-1 为随机）</span>' +
         '<input class="field-input" type="number" value="' + cfg.seed + '" data-live="lc-seed"></label>' +
@@ -563,20 +563,20 @@
         sl('top_p', 'topP', 0, 1, 0.01, v => (+v).toFixed(2)) +
         sl('min_p', 'minP', 0, 0.5, 0.01, v => (+v).toFixed(2)) +
         sl('重复惩罚', 'penalty', 0.8, 1.5, 0.01, v => (+v).toFixed(2)) +
-        '<div class="muted small" style="padding-top:6px">推理方式</div><div class="chip-row" style="padding-top:4px">' +
+        '<div class="muted small" style="padding-top:6px">推理方式</div><div class="chip-row wrap" style="padding-top:4px">' +
         ['cpu', 'gpu'].map(d => chip(d.toUpperCase(), cfg.device === d, 'lc-device', d)).join('') + '</div>' +
         '<div class="field-cap">CPU 或 GPU（OpenCL）；切换后下一次请求自动重载。当前引擎没有 NPU 档位。</div>' +
-        sl('线程数', 'threads', 1, 8, 1, v => v) +
+        sl('线程数', 'threads', 1, LLM_CPU_THREADS, 1, v => v) +
         sl('微批大小', 'batch', 8, 512, 8, v => v) +
         '<div class="field-cap">prompt 单次物理计算 token 数；负载参数变化自动重载，采样参数无需重载。</div>' +
-        '<div class="muted small" style="padding-top:6px">KV 缓存量化</div><div class="chip-row" style="padding-top:4px">' +
+        '<div class="muted small" style="padding-top:6px">KV 缓存量化</div><div class="chip-row wrap" style="padding-top:4px">' +
         ['FP16', 'Q8_0', 'Q4_0'].map(kv => chip(kv, cfg.kv === kv, 'lc-kv', kv)).join('') + '</div>' +
         // L3：自投机按请求切换；mrope 由 native 自动回落普通解码，MTP 不做空头档位
-        '<div class="muted small" style="padding-top:6px">生成加速（投机解码）</div><div class="chip-row" style="padding-top:4px">' +
+        '<div class="muted small" style="padding-top:6px">生成加速（投机解码）</div><div class="chip-row wrap" style="padding-top:4px">' +
         [['off', '关闭'], ['ngram', '自投机']].map(x => chip(x[1], cfg.spec === x[0], 'lc-spec', x[0])).join('') + '</div>' +
         '<div class="field-cap">自投机在已生成文本中找草稿，无需额外模型文件；下一次请求生效，不重载权重。</div>' +
         // L6：空闲自动卸载
-        '<div class="muted small" style="padding-top:6px">模型常驻</div><div class="chip-row" style="padding-top:4px">' +
+        '<div class="muted small" style="padding-top:6px">模型常驻</div><div class="chip-row wrap" style="padding-top:4px">' +
         [['always', '常驻'], ['3', '3 分钟'], ['10', '10 分钟'], ['30', '30 分钟']].map(x => chip(x[1], cfg.resident === x[0], 'lc-resident', x[0])).join('') + '</div>' +
         '<div class="field-cap">超时未使用将卸载模型释放内存，下次对话自动重载。</div>');
       h += '<div style="margin-top:12px;display:flex;gap:8px">' +
