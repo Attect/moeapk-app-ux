@@ -109,7 +109,7 @@ async function layout() {
     assert.equal(report.fileProtocol, 'file:');
     report.resources = await evaluate(`[...document.scripts].map(x => x.getAttribute('src')).concat(
       [...document.querySelectorAll('link[rel="stylesheet"]')].map(x => x.getAttribute('href'))).filter(x => x && x.includes('?v='))`);
-    assert.ok(report.resources.length >= 20 && report.resources.every(x => x.includes('?v=106')),
+    assert.ok(report.resources.length >= 20 && report.resources.every(x => x.includes('?v=107')),
       JSON.stringify(report.resources));
     report.composerAlignment = await evaluate(`getComputedStyle(document.querySelector('.composer .msg-row')).alignItems`);
     assert.ok(['flex-end', 'flow-end'].includes(report.composerAlignment));

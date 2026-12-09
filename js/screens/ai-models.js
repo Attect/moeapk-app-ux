@@ -90,9 +90,12 @@
         return true;
       });
       // 同一基础模型的多个权重包合并为一行（行内再选具体版本）
-      // 全部视图先展示对话模型，避免少量 LLM 条目被大量生图权重包淹没；其余分组保持稳定顺序。
+      // 全部视图：默认对话模型（LFM3-VL 2B）所在组置顶，其余 LLM 组其次，避免少量对话模型被
+      // 大量生图权重包淹没；组内与同级分组均保持稳定顺序。
+      const DEFAULT_LLM_MODEL = 'lfm3-vl-2b-q4km';
       const recGroups = window.ModelGroups.group(recFiltered).sort((a, b) => {
-        const rank = g => g.variants.some(v => v.model.kind === 'llm') ? 0 : 1;
+        const rank = g => g.variants.some(v => v.model.id === DEFAULT_LLM_MODEL) ? 0
+          : g.variants.some(v => v.model.kind === 'llm') ? 1 : 2;
         return rank(a) - rank(b);
       });
 

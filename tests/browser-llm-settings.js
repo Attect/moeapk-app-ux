@@ -11,12 +11,14 @@ const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome
 const port = 9368;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'moeapk-ux-llm-settings-'));
 const screenshotsEnabled = !process.env.WALK_LLM_SETTINGS_SKIP_SHOTS;
+// 如需再次走查，设置 WALK_LLM_SETTINGS_SUFFIX 生成新文件名，历史截图永不覆盖。
+const suffix = process.env.WALK_LLM_SETTINGS_SUFFIX ? '-' + process.env.WALK_LLM_SETTINGS_SUFFIX.replace(/[^a-zA-Z0-9_-]/g, '-') : '';
 const screenshotNames = [
-  'walk-llm-settings-config-light-360.png',
-  'walk-llm-settings-config-dark-360.png',
-  'walk-llm-settings-config-dark-landscape.png',
-  'walk-llm-settings-config-light-landscape.png',
-  'walk-llm-settings-models-light-360.png',
+  `walk-llm-settings${suffix}-config-light-360.png`,
+  `walk-llm-settings${suffix}-config-dark-360.png`,
+  `walk-llm-settings${suffix}-config-dark-landscape.png`,
+  `walk-llm-settings${suffix}-config-light-landscape.png`,
+  `walk-llm-settings${suffix}-models-light-360.png`,
 ];
 if (screenshotsEnabled) screenshotNames.forEach(name => {
   if (fs.existsSync(path.join(root, 'shots', name))) throw new Error(`refuse to overwrite shots/${name}`);
@@ -176,8 +178,8 @@ async function setTheme(dark) {
       return { first:rows[0] && rows[0].dataset.modelId,
         ids:rows.map(x => x.dataset.modelId), overflow:document.documentElement.scrollWidth > innerWidth };
     })()`);
-    assert.equal(report.modelHub.first, 'bonsai-1-7b-q1', JSON.stringify(report.modelHub));
-    assert.ok(report.modelHub.ids.includes('lfm3-vl-2b-q4km'));
+    assert.equal(report.modelHub.first, 'lfm3-vl-2b-q4km', JSON.stringify(report.modelHub));
+    assert.ok(report.modelHub.ids.includes('bonsai-1-7b-q1'));
     assert.equal(report.modelHub.overflow, false);
     await shot(screenshotNames[4]);
     assert.deepEqual(externalRequests, []);
