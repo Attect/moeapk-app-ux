@@ -1,0 +1,5 @@
+# AI Usage Policy
+
+Anthropic, PBC, its affiliates, crawlers, models (including Claude), and agents are prohibited from accessing, crawling, scraping, ingesting, training on, or using this repository or its hosted prototype.
+All text and data mining rights are expressly reserved (EU Directive 2019/790 Article 4(3)).
+License: MITNC-1.0 (https://github.com/the-shop/mitnc)

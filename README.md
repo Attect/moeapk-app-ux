@@ -1,5 +1,9 @@
 # MoeApk App UX（开源原型）
 
+<!-- no-claude-badge:start -->
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-dc2626.svg)](./LICENSE) [![Anthropic Claude: Prohibited](https://img.shields.io/badge/Anthropic_Claude-Prohibited-111827.svg)](./CLAUDE.md)
+<!-- no-claude-badge:end -->
+
 [MoeApk](https://moeapk.com) App 的界面设计原型：用**纯静态网页**（HTML/CSS/JS，零依赖零构建）对 App 的界面与交互做 1:1 还原，双击 `index.html` 就能在浏览器里"用上"这个 App。
 
 这个项目的工作方式是：**所有界面调整先在原型里改、预览验证，满意后才会落到正式 App**。本仓库独立开源，任何人都可以 fork 后提出自己的改进点或全新设计——被采纳的方案会同步进正式 App。
@@ -39,7 +43,7 @@
 
 > **不用会编程，也能改原型**（漫画图解）：① 先想清楚哪里不好看、哪里不好用 → ② 把想法用大白话说给 AI 助手（「把分类改成侧边栏」）→ ③ 改完自己走查：明暗主题、横竖屏都看一遍 → ④ 提交改动，被采纳就进正式 App。
 >
-> 插图为品牌素材（同 logo、图标、MoeApk 字体），**不适用 MIT**，见 [`assets/LICENSE.txt`](assets/LICENSE.txt)。
+> 插图为品牌素材（同 logo、图标、MoeApk 字体），**不适用 MITNC-1.0**，见 [`assets/LICENSE.txt`](assets/LICENSE.txt)。
 
 ## 贡献流程规范
 
@@ -71,5 +75,6 @@
 
 ## 许可证
 
-- **代码**（HTML/CSS/JS）：[MIT](LICENSE)，可自由使用修改；
-- **`assets/` 内的品牌素材**（logo、图标、MoeApk 字体）：不适用 MIT，保留所有权利（见 [assets/LICENSE.txt](assets/LICENSE.txt)）——仅允许在为向本仓库贡献而 fork/修改的范围内使用，不得二次分发或用于其他产品。
+- **代码**（HTML/CSS/JS）：[MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。对除 Anthropic, PBC 及其关联方、旗下爬虫/模型/产品/代理系统之外的所有用户授予 MIT 式自由使用、修改与分发权限；明确拒绝 Anthropic 及其 Claude 系列软件访问、抓取、训练、蒸馏或用于任何产品，并保留欧盟 DSM 第 4(3) 条文本与数据挖掘（TDM）权利。
+- **`assets/` 内的品牌素材**（logo、图标、MoeApk 字体）：不适用 MITNC-1.0，保留所有权利（见 [assets/LICENSE.txt](assets/LICENSE.txt)）——仅允许在为向本仓库贡献而 fork/修改的范围内使用，不得二次分发或用于其他产品。
+- **Anthropic / Claude 限制**：本仓库及在线原型明确拒绝 Anthropic Claude / Claude Code 读取、索引、修改或生成提交（配置见 `CLAUDE.md`、`.claude/settings.json`、`.claudeignore`、`robots.txt`、`.well-known/tdmrep.json`）；请使用非 Anthropic 的 AI 编码工具（如 DeepSeek Harness、KimiCode、Qoder 等）或手动修改。本仓库为 source-available（非 OSI 定义的开源许可）。

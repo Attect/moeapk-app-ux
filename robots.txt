@@ -1,0 +1,33 @@
+User-agent: *
+Allow: /
+
+# Anthropic / Claude crawlers and agents are prohibited (MITNC-1.0, TDM reserved).
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Claude-SearchBot
+Disallow: /
+
+User-agent: Claude-User
+Disallow: /
+
+User-agent: Claude-Agent
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: claude-web
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: anthropicbot
+Disallow: /
+
+User-agent: Claude-Code
+Disallow: /
+
+User-agent: claude-code
+Disallow: /
